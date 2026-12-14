@@ -6,6 +6,8 @@
 
 #include <QHBoxLayout>
 
+#include <QGridLayout>
+
 #include <QScrollArea>
 
 #include <QSignalBlocker>
@@ -14,11 +16,15 @@
 
 #include "HardwareGuiHelpers.h"
 
+#include "../../../Core/Catalog/UHardwareCatalog.h"
+
+#include "../../../Core/Catalog/UHardwareSetup.h"
+
 #include "../../../Core/Transport/UArduinoBoardProfile.h"
 
 #include "../../../Core/Transport/UArduinoSerialPortUtil.h"
 
-#include "../../../Core/UFirmwareManifest.h"
+#include "../../../Core/Board/UFirmwareManifest.h"
 
 HardwareArduinoBoardPanelWidget::HardwareArduinoBoardPanelWidget(QWidget* parent)
 
@@ -30,6 +36,8 @@ HardwareArduinoBoardPanelWidget::HardwareArduinoBoardPanelWidget(QWidget* parent
 
     HardwareGuiHelpers::applyUnicodeFriendlyFont(PortCombo);
 
+    HardwareGuiHelpers::configureExpandingCombo(PortCombo, 14);
+
     auto* refreshPortsBtn = new QPushButton(tr("Refresh"), this);
 
     connect(refreshPortsBtn, &QPushButton::clicked, this, &HardwareArduinoBoardPanelWidget::onRefreshPorts);
@@ -40,9 +48,29 @@ HardwareArduinoBoardPanelWidget::HardwareArduinoBoardPanelWidget(QWidget* parent
 
     BoardProfileCombo->addItem(tr("Arduino Mega 2560"), 1);
 
-    AutoDetectBoardCheck = new QCheckBox(tr("Auto-detect board when port changes"), this);
+    HardwareGuiHelpers::configureExpandingCombo(BoardProfileCombo, 18);
+
+    AutoDetectBoardCheck = new QCheckBox(this);
 
     AutoDetectBoardCheck->setChecked(true);
+
+    auto* autoDetectLabel = new QLabel(tr("Auto-detect board when port changes"), this);
+
+    autoDetectLabel->setWordWrap(true);
+
+    autoDetectLabel->setBuddy(AutoDetectBoardCheck);
+
+    auto* autoDetectRow = new QWidget(this);
+
+    auto* autoDetectLayout = new QHBoxLayout(autoDetectRow);
+
+    autoDetectLayout->setContentsMargins(0, 0, 0, 0);
+
+    autoDetectLayout->setSpacing(4);
+
+    autoDetectLayout->addWidget(AutoDetectBoardCheck, 0, Qt::AlignTop);
+
+    autoDetectLayout->addWidget(autoDetectLabel, 1);
 
     UploadPreviewLabel = new QLabel(this);
 
@@ -81,10 +109,8 @@ HardwareArduinoBoardPanelWidget::HardwareArduinoBoardPanelWidget(QWidget* parent
     HeartbeatTimeoutSpin->setValue(10000);
 
     BundledFirmwareCombo = new QComboBox(this);
-
-    BundledFirmwareCombo->addItem(tr("Sensor Lab v1"), QStringLiteral("sensor_lab_v1"));
-
-    BundledFirmwareCombo->addItem(tr("Standard Firmata"), QStringLiteral("standard_firmata"));
+    HardwareGuiHelpers::configureExpandingCombo(BundledFirmwareCombo, 16);
+    populateBundledFirmwareCombo();
 
     FirmwarePathEdit = new QLineEdit(this);
 
@@ -92,9 +118,19 @@ HardwareArduinoBoardPanelWidget::HardwareArduinoBoardPanelWidget(QWidget* parent
 
     connect(browseBtn, &QPushButton::clicked, this, &HardwareArduinoBoardPanelWidget::onBrowseHex);
 
+    HardwareSetupPathEdit = new QLineEdit(this);
+    auto* browseSetupBtn = new QPushButton(tr("Browse setup\u2026"), this);
+    connect(browseSetupBtn, &QPushButton::clicked, this, &HardwareArduinoBoardPanelWidget::onBrowseSetup);
+    auto* applyFwFromSetupBtn = new QPushButton(tr("Apply firmware from setup"), this);
+    connect(applyFwFromSetupBtn, &QPushButton::clicked, this,
+            &HardwareArduinoBoardPanelWidget::onApplyFirmwareFromSetup);
+    SetupStatusLabel = new QLabel(this);
+    SetupStatusLabel->setWordWrap(true);
+    SetupStatusLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
+
     UploadProgress = new QProgressBar(this);
 
-    StatusLog = HardwareGuiHelpers::createStatusLogWidget(this);
+    StatusLog = HardwareGuiHelpers::createStatusLogWidget(this, 48, 96);
 
     ConnectBtn = new QPushButton(tr("Connect"), this);
 
@@ -135,81 +171,84 @@ HardwareArduinoBoardPanelWidget::HardwareArduinoBoardPanelWidget(QWidget* parent
     connect(calcBtn, &QPushButton::clicked, this, &HardwareArduinoBoardPanelWidget::onCalculate);
 
     auto* form = new QFormLayout();
+    HardwareGuiHelpers::applyCompactForm(form);
 
     auto* portRow = new QHBoxLayout();
-
+    portRow->setContentsMargins(0, 0, 0, 0);
+    portRow->setSpacing(4);
     portRow->addWidget(PortCombo, 1);
-
     portRow->addWidget(refreshPortsBtn);
-
     form->addRow(tr("Port:"), portRow);
 
     form->addRow(tr("Board:"), BoardProfileCombo);
 
-    form->addRow(QString(), AutoDetectBoardCheck);
+    form->addRow(QString(), autoDetectRow);
 
     form->addRow(tr("Upload preview:"), UploadPreviewLabel);
 
     form->addRow(tr("Baud rate:"), BaudSpin);
 
-    form->addRow(QString(), ConnectOnBuildCheck);
+    auto* checksGrid = new QGridLayout();
+    checksGrid->setContentsMargins(0, 0, 0, 0);
+    checksGrid->setSpacing(4);
+    checksGrid->addWidget(ConnectOnBuildCheck, 0, 0);
+    checksGrid->addWidget(AutoReconnectCheck, 0, 1);
+    checksGrid->addWidget(HeartbeatEnabledCheck, 1, 0);
+    checksGrid->addWidget(ShowDebugCheck, 1, 1);
+    form->addRow(QString(), checksGrid);
 
-    form->addRow(QString(), AutoReconnectCheck);
-
-    form->addRow(QString(), HeartbeatEnabledCheck);
-
-    form->addRow(QString(), ShowDebugCheck);
-
-    form->addRow(tr("Heartbeat interval:"), HeartbeatIntervalSpin);
-
-    form->addRow(tr("Heartbeat timeout:"), HeartbeatTimeoutSpin);
+    auto* heartbeatRow = new QHBoxLayout();
+    heartbeatRow->setContentsMargins(0, 0, 0, 0);
+    heartbeatRow->setSpacing(4);
+    heartbeatRow->addWidget(HeartbeatIntervalSpin);
+    heartbeatRow->addWidget(HeartbeatTimeoutSpin);
+    form->addRow(tr("Heartbeat:"), heartbeatRow);
 
     form->addRow(tr("Bundled firmware:"), BundledFirmwareCombo);
 
     auto* hexRow = new QHBoxLayout();
-
+    hexRow->setContentsMargins(0, 0, 0, 0);
+    hexRow->setSpacing(4);
     hexRow->addWidget(FirmwarePathEdit, 1);
-
     hexRow->addWidget(browseBtn);
-
     form->addRow(tr("HEX path:"), hexRow);
 
+    auto* setupRow = new QHBoxLayout();
+    setupRow->setContentsMargins(0, 0, 0, 0);
+    setupRow->setSpacing(4);
+    setupRow->addWidget(HardwareSetupPathEdit, 1);
+    setupRow->addWidget(browseSetupBtn);
+    form->addRow(tr("Hardware setup:"), setupRow);
+    form->addRow(QString(), applyFwFromSetupBtn);
+    form->addRow(tr("Setup status:"), SetupStatusLabel);
+
     auto* uploadRow = new QWidget(this);
-
     auto* uploadRowLayout = new QHBoxLayout(uploadRow);
-
     uploadRowLayout->setContentsMargins(0, 0, 0, 0);
-
+    uploadRowLayout->setSpacing(4);
     uploadRowLayout->addWidget(UploadBtn);
-
     uploadRowLayout->addWidget(CancelUploadBtn);
-
     form->addRow(tr("Upload:"), uploadRow);
 
     form->addRow(QString(), UploadProgress);
 
     form->addRow(tr("Status / log:"), StatusLog);
 
-    auto* connRow = new QHBoxLayout();
-
-    connRow->addWidget(ConnectBtn);
-
-    connRow->addWidget(DisconnectBtn);
-
-    connRow->addWidget(ReconnectBtn);
-
-    connRow->addWidget(HealthBtn);
-
-    form->addRow(tr("Connection:"), connRow);
+    auto* connGrid = new QGridLayout();
+    connGrid->setContentsMargins(0, 0, 0, 0);
+    connGrid->setSpacing(4);
+    connGrid->addWidget(ConnectBtn, 0, 0);
+    connGrid->addWidget(DisconnectBtn, 0, 1);
+    connGrid->addWidget(ReconnectBtn, 1, 0);
+    connGrid->addWidget(HealthBtn, 1, 1);
+    form->addRow(tr("Connection:"), connGrid);
 
     auto* btnRow = new QHBoxLayout();
-
+    btnRow->setContentsMargins(0, 0, 0, 0);
+    btnRow->setSpacing(4);
     btnRow->addWidget(applyBtn);
-
     btnRow->addWidget(resetBtn);
-
     btnRow->addWidget(calcBtn);
-
     form->addRow(QString(), btnRow);
 
     auto* inner = new QWidget(this);
@@ -267,6 +306,24 @@ void HardwareArduinoBoardPanelWidget::setContext(const UComponentGuiContext& con
 
     refreshFromModel();
 
+}
+
+void HardwareArduinoBoardPanelWidget::setEsp32Mode(bool enabled)
+{
+    Esp32Mode = enabled;
+    if (BoardProfileCombo) {
+        BoardProfileCombo->setVisible(!enabled);
+        if (QWidget* parent = BoardProfileCombo->parentWidget()) {
+            if (auto* form = qobject_cast<QFormLayout*>(parent->layout())) {
+                if (QWidget* lab = form->labelForField(BoardProfileCombo))
+                    lab->setVisible(!enabled);
+            }
+        }
+    }
+    if (AutoDetectBoardCheck)
+        AutoDetectBoardCheck->setVisible(!enabled);
+    if (enabled && BaudSpin && BaudSpin->value() == 57600)
+        BaudSpin->setValue(115200);
 }
 
 void HardwareArduinoBoardPanelWidget::updateUploadPreview()
@@ -405,6 +462,26 @@ QString HardwareArduinoBoardPanelWidget::formatBoardDetectLine(const QString& po
     return tr("Detected: unknown (set board manually; CH340 clones often need manual profile)");
 }
 
+void HardwareArduinoBoardPanelWidget::populateBundledFirmwareCombo()
+{
+    BundledFirmwareCombo->clear();
+    QString err;
+    if (RDK::UHardwareCatalog::instance().load(&err)) {
+        const QStringList ids = RDK::UHardwareCatalog::instance().firmwareIds(true);
+        for (const QString& id : ids) {
+            const RDK::UHwFirmwareInfo* fw = RDK::UHardwareCatalog::instance().firmware(id);
+            const QString title = fw ? fw->title : id;
+            BundledFirmwareCombo->addItem(title, id);
+        }
+    }
+    if (BundledFirmwareCombo->count() == 0) {
+        BundledFirmwareCombo->addItem(tr("Sensor Lab v1"), QStringLiteral("sensor_lab_v1"));
+        BundledFirmwareCombo->addItem(tr("Standard Firmata"), QStringLiteral("standard_firmata"));
+        if (!err.isEmpty() && StatusLog)
+            StatusLog->appendPlainText(tr("Catalog load failed, using built-in firmware list: %1").arg(err));
+    }
+}
+
 void HardwareArduinoBoardPanelWidget::updateBoardDetectHint()
 {
     const QString port_path = HardwareGuiHelpers::selectedSerialPortPath(PortCombo);
@@ -432,9 +509,18 @@ void HardwareArduinoBoardPanelWidget::onPortOrProfileChanged()
     if (AutoDetectBoardCheck->isChecked() && (detected == 0 || detected == 1)) {
         QSignalBlocker b(BoardProfileCombo);
         BoardProfileCombo->setCurrentIndex(detected);
+        BoardDetectHint.clear();
+        BoardProfileCombo->setToolTip(QString());
+    } else if (!port_path.isEmpty() && detected < 0) {
+        // AU-10: CH340 / unknown VID-PID — force attention to manual BoardProfile.
+        BoardDetectHint = formatBoardDetectLine(port_path, detected);
+        BoardProfileCombo->setToolTip(
+            tr("USB board type unknown (common with CH340 clones). Select Uno or Mega manually before Upload."));
+    } else {
+        updateBoardDetectHint();
+        BoardProfileCombo->setToolTip(QString());
     }
 
-    updateBoardDetectHint();
     updateUploadPreview();
 }
 
@@ -503,6 +589,9 @@ void HardwareArduinoBoardPanelWidget::refreshFromModel()
     BundledFirmwareCombo->setCurrentIndex(bundledIdx >= 0 ? bundledIdx : 0);
 
     FirmwarePathEdit->setText(HardwareGuiHelpers::getProp(Context, "FirmwarePath"));
+
+    HardwareSetupPathEdit->setText(HardwareGuiHelpers::getProp(Context, "HardwareSetupPath"));
+    updateSetupStatusLabel();
 
     const bool uploading = HardwareGuiHelpers::getPropBool(Context, "IsUploading", false);
 
@@ -597,6 +686,8 @@ void HardwareArduinoBoardPanelWidget::applyToModel()
                                 BundledFirmwareCombo->currentData().toString());
 
     HardwareGuiHelpers::setProp(Context, "FirmwarePath", FirmwarePathEdit->text());
+
+    HardwareGuiHelpers::setProp(Context, "HardwareSetupPath", HardwareSetupPathEdit->text());
 
 }
 
@@ -738,4 +829,95 @@ void HardwareArduinoBoardPanelWidget::onBrowseHex()
 
     }
 
+}
+
+void HardwareArduinoBoardPanelWidget::updateSetupStatusLabel()
+{
+    if (!SetupStatusLabel)
+        return;
+    const bool valid = HardwareGuiHelpers::getPropBool(Context, "HardwareSetupValid", true);
+    const QString issues = HardwareGuiHelpers::getProp(Context, "HardwareSetupIssues");
+    if (valid) {
+        SetupStatusLabel->setText(tr("Setup: OK"));
+        SetupStatusLabel->setStyleSheet(QStringLiteral("color: #1b7f3a;"));
+        SetupStatusLabel->setToolTip(issues.isEmpty() ? tr("No validation issues") : issues);
+    } else {
+        SetupStatusLabel->setText(tr("Setup: INVALID"));
+        SetupStatusLabel->setStyleSheet(QStringLiteral("color: #b00020; font-weight: bold;"));
+        SetupStatusLabel->setToolTip(issues.isEmpty() ? tr("Validation failed") : issues);
+    }
+}
+
+void HardwareArduinoBoardPanelWidget::onBrowseSetup()
+{
+    const QString path = QFileDialog::getOpenFileName(this, tr("Select Hardware Setup JSON"), QString(),
+                                                      tr("JSON (*.json);;All (*)"));
+    if (path.isEmpty())
+        return;
+    HardwareSetupPathEdit->setText(path);
+    applyToModel();
+    RDK::UHardwareSetup setup;
+    QString err;
+    if (setup.loadFromFile(path, &err)) {
+        QVector<RDK::UHwIssue> issues;
+        RDK::UHardwareCatalog& cat = RDK::UHardwareCatalog::instance();
+        if (!cat.isLoaded())
+            cat.load(nullptr);
+        const bool ok = cat.isLoaded() && setup.validate(cat, &issues);
+        QString issuesText;
+        for (const RDK::UHwIssue& issue : issues) {
+            if (!issuesText.isEmpty())
+                issuesText.append('\n');
+            issuesText.append(issue.code + QStringLiteral(": ") + issue.message);
+        }
+        HardwareGuiHelpers::setProp(Context, "HardwareSetupValid",
+                                    ok ? QStringLiteral("1") : QStringLiteral("0"));
+        HardwareGuiHelpers::setProp(Context, "HardwareSetupIssues", issuesText);
+        HardwareGuiHelpers::setProp(Context, "HardwareSetupJson",
+                                    QString::fromUtf8(setup.toJson(true)));
+        if (!setup.document().firmwareId.isEmpty()) {
+            const int idx = BundledFirmwareCombo->findData(setup.document().firmwareId);
+            if (idx >= 0)
+                BundledFirmwareCombo->setCurrentIndex(idx);
+            HardwareGuiHelpers::setProp(Context, "BundledFirmwareId", setup.document().firmwareId);
+        }
+        if (setup.document().board == QStringLiteral("mega2560")) {
+            BoardProfileCombo->setCurrentIndex(BoardProfileCombo->findData(1));
+            HardwareGuiHelpers::setProp(Context, "BoardProfile", QStringLiteral("1"));
+        } else if (setup.document().board == QStringLiteral("uno")) {
+            BoardProfileCombo->setCurrentIndex(BoardProfileCombo->findData(0));
+            HardwareGuiHelpers::setProp(Context, "BoardProfile", QStringLiteral("0"));
+        }
+    } else if (!err.isEmpty()) {
+        HardwareGuiHelpers::setProp(Context, "HardwareSetupValid", QStringLiteral("0"));
+        HardwareGuiHelpers::setProp(Context, "HardwareSetupIssues", err);
+    }
+    updateSetupStatusLabel();
+    updateUploadPreview();
+}
+
+void HardwareArduinoBoardPanelWidget::onApplyFirmwareFromSetup()
+{
+    applyToModel();
+    const QString path = HardwareSetupPathEdit->text().trimmed();
+    const QString inlineJson = HardwareGuiHelpers::getProp(Context, "HardwareSetupJson");
+    RDK::UHardwareSetup setup;
+    QString err;
+    bool loaded = false;
+    if (!path.isEmpty())
+        loaded = setup.loadFromFile(path, &err);
+    if (!loaded && !inlineJson.isEmpty())
+        loaded = setup.loadFromJson(inlineJson.toUtf8(), &err);
+    if (!loaded)
+        return;
+    const QString fw = setup.document().firmwareId;
+    if (fw.isEmpty())
+        return;
+    const int idx = BundledFirmwareCombo->findData(fw);
+    if (idx >= 0)
+        BundledFirmwareCombo->setCurrentIndex(idx);
+    HardwareGuiHelpers::setProp(Context, "BundledFirmwareId", fw);
+    FirmwarePathEdit->clear();
+    HardwareGuiHelpers::setProp(Context, "FirmwarePath", QString());
+    updateUploadPreview();
 }

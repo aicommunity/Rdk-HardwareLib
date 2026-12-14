@@ -4,19 +4,31 @@
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QPushButton>
-#include <QSplitter>
 #include <QVBoxLayout>
 
+#include "widgets/HardwareArduinoAssemblyTabHost.h"
 #include "widgets/HardwareArduinoBoardPanelWidget.h"
 #include "widgets/HardwareGuiHelpers.h"
+#include "UFirmwareManifest.h"
 
 namespace {
 
 QMap<QString, QString> defaultSensorPinRoles()
 {
-    return {{QStringLiteral("D2"), QStringLiteral("DHT")},
-            {QStringLiteral("A2"), QStringLiteral("Hall")},
-            {QStringLiteral("D9"), QStringLiteral("Servo")}};
+    const auto roles = RDK::UFirmwareManifest::bundledDefaultPinRoles(QStringLiteral("sensor_lab_v1"));
+    if (!roles.isEmpty())
+        return roles;
+    return {{QStringLiteral("D2"), QStringLiteral("dht")},
+            {QStringLiteral("A2"), QStringLiteral("hall")},
+            {QStringLiteral("D9"), QStringLiteral("servo")}};
+}
+
+QStringList defaultSensorPinLabels()
+{
+    const auto pins = RDK::UFirmwareManifest::bundledDefaultPinLabels(QStringLiteral("sensor_lab_v1"));
+    if (!pins.isEmpty())
+        return pins;
+    return {QStringLiteral("D2"), QStringLiteral("A2"), QStringLiteral("D9")};
 }
 
 } // namespace
@@ -28,7 +40,7 @@ HardwareArduinoSensorSketchControllerWidget::HardwareArduinoSensorSketchControll
 {
     Diagram = new UArduinoBoardDiagramWidget(this);
     Diagram->setPinRoles(defaultSensorPinRoles());
-    Diagram->setHighlightedPins({QStringLiteral("D2"), QStringLiteral("A2"), QStringLiteral("D9")});
+    Diagram->setHighlightedPins(defaultSensorPinLabels());
 
     auto* sensorPage = new QWidget(this);
     CommandEdit = new QLineEdit(sensorPage);
@@ -61,17 +73,24 @@ HardwareArduinoSensorSketchControllerWidget::HardwareArduinoSensorSketchControll
     connect(calcBtn, &QPushButton::clicked, this, &HardwareArduinoSensorSketchControllerWidget::onCalculate);
 
     auto* form = new QFormLayout();
+    HardwareGuiHelpers::applyCompactForm(form);
     auto* cmdRow = new QHBoxLayout();
+    cmdRow->setContentsMargins(0, 0, 0, 0);
+    cmdRow->setSpacing(4);
     cmdRow->addWidget(CommandEdit, 1);
     cmdRow->addWidget(sendBtn);
     form->addRow(tr("Command:"), cmdRow);
     form->addRow(tr("Presets:"), PresetsList);
     auto* edgeRow = new QHBoxLayout();
+    edgeRow->setContentsMargins(0, 0, 0, 0);
+    edgeRow->setSpacing(4);
     edgeRow->addWidget(getDataBtn);
     edgeRow->addWidget(getPinsBtn);
     form->addRow(tr("Actions:"), edgeRow);
     form->addRow(tr("Readings:"), MatrixTable);
     auto* btnRow = new QHBoxLayout();
+    btnRow->setContentsMargins(0, 0, 0, 0);
+    btnRow->setSpacing(4);
     btnRow->addWidget(applyBtn);
     btnRow->addWidget(resetBtn);
     btnRow->addWidget(calcBtn);
@@ -79,18 +98,19 @@ HardwareArduinoSensorSketchControllerWidget::HardwareArduinoSensorSketchControll
     sensorPage->setLayout(form);
 
     BoardPanel = new HardwareArduinoBoardPanelWidget(this);
+    AssemblyTab = new HardwareArduinoAssemblyTabHost(this);
     Tabs = new QTabWidget(this);
+    Tabs->setDocumentMode(true);
+    Tabs->setUsesScrollButtons(true);
+    Tabs->setElideMode(Qt::ElideRight);
+    Tabs->addTab(Diagram, tr("Pinout"));
     Tabs->addTab(sensorPage, tr("Sensor"));
+    Tabs->addTab(AssemblyTab, tr("Assembly"));
     Tabs->addTab(BoardPanel, tr("Board"));
 
-    auto* splitter = new QSplitter(Qt::Horizontal, this);
-    splitter->addWidget(Diagram);
-    splitter->addWidget(Tabs);
-    splitter->setStretchFactor(0, 3);
-    splitter->setStretchFactor(1, 2);
-
     auto* root = new QVBoxLayout(this);
-    root->addWidget(splitter);
+    HardwareGuiHelpers::applyCompactLayout(root);
+    root->addWidget(Tabs);
     HardwareGuiHelpers::applyUnicodeFriendlyFont(this);
 }
 
@@ -98,6 +118,7 @@ void HardwareArduinoSensorSketchControllerWidget::setComponentContext(const UCom
 {
     Context = context;
     BoardPanel->setContext(context);
+    AssemblyTab->setContext(context);
     refreshFromModel(true);
 }
 
@@ -113,13 +134,14 @@ void HardwareArduinoSensorSketchControllerWidget::refreshFromModel(bool force)
         return;
 
     BoardPanel->refreshFromModel();
+    AssemblyTab->refreshFromModel();
     CommandEdit->setText(HardwareGuiHelpers::getProp(Context, "Command"));
 
     const int profile = HardwareGuiHelpers::getPropInt(Context, "BoardProfile", 0);
     Diagram->setBoardProfile(profile);
     Diagram->setConnectionState(HardwareGuiHelpers::getPropInt(Context, "ConnectionState", 0));
     Diagram->setPinRoles(defaultSensorPinRoles());
-    Diagram->setHighlightedPins({QStringLiteral("D2"), QStringLiteral("A2"), QStringLiteral("D9")});
+    Diagram->setHighlightedPins(defaultSensorPinLabels());
     refreshMatrixPreview();
 }
 

@@ -6,8 +6,14 @@
 #include "HardwareArduinoAdcControllerWidget.h"
 #include "HardwareArduinoBoardControllerWidget.h"
 #include "HardwareArduinoDcDemoControllerWidget.h"
+#include "HardwareArduinoCustomFirmwareControllerWidget.h"
+#include "HardwareArduinoDeviceIOControllerWidget.h"
 #include "HardwareArduinoFirmataControllerWidget.h"
 #include "HardwareArduinoSensorSketchControllerWidget.h"
+#include "HardwareEsp32BoardControllerWidget.h"
+#include "HardwareArduinoWheeledRobotControllerWidget.h"
+#include "HardwareEsp32WheeledRobotControllerWidget.h"
+#include "HardwareWaveRoverControllerWidget.h"
 
 namespace
 {
@@ -65,5 +71,50 @@ void RegisterHardwareLibComponentGuiForms()
         MakeDescriptor(QStringLiteral("hw.arduino.adc"), QStringLiteral("Arduino ADC"),
                        [](RDK::UApplication* app) {
                            return new HardwareArduinoAdcControllerWidget(nullptr, app);
+                       }));
+
+    registry.registerFormFactory(
+        QStringLiteral("ArduinoDeviceIO"),
+        MakeDescriptor(QStringLiteral("hw.arduino.device_io"), QStringLiteral("Arduino Device IO"),
+                       [](RDK::UApplication* app) {
+                           return new HardwareArduinoDeviceIOControllerWidget(nullptr, app);
+                       }));
+
+    registry.registerFormFactory(
+        QStringLiteral("ArduinoCustomFirmware"),
+        MakeDescriptor(QStringLiteral("hw.arduino.custom_firmware"),
+                       QStringLiteral("Arduino Custom Firmware"),
+                       [](RDK::UApplication* app) {
+                           return new HardwareArduinoCustomFirmwareControllerWidget(nullptr, app);
+                       }));
+
+    registry.registerFormFactory(
+        QStringLiteral("Esp32Board"),
+        MakeDescriptor(QStringLiteral("hw.esp32.board"), QStringLiteral("ESP32 Board"),
+                       [](RDK::UApplication* app) {
+                           return new HardwareEsp32BoardControllerWidget(nullptr, app);
+                       }));
+
+    registry.registerFormFactory(
+        QStringLiteral("ArduinoWheeledRobot"),
+        MakeDescriptor(QStringLiteral("hw.arduino.wheeled_robot"),
+                       QStringLiteral("Arduino Wheeled Robot"),
+                       [](RDK::UApplication* app) {
+                           return new HardwareArduinoWheeledRobotControllerWidget(nullptr, app);
+                       }));
+
+    registry.registerFormFactory(
+        QStringLiteral("Esp32WheeledRobot"),
+        MakeDescriptor(QStringLiteral("hw.esp32.wheeled_robot"),
+                       QStringLiteral("ESP32 Wheeled Robot"),
+                       [](RDK::UApplication* app) {
+                           return new HardwareEsp32WheeledRobotControllerWidget(nullptr, app);
+                       }));
+
+    registry.registerFormFactory(
+        QStringLiteral("WaveRover"),
+        MakeDescriptor(QStringLiteral("hw.waverover"), QStringLiteral("WaveRover"),
+                       [](RDK::UApplication* app) {
+                           return new HardwareWaveRoverControllerWidget(nullptr, app);
                        }));
 }

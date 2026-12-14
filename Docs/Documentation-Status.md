@@ -7,21 +7,23 @@
 **Аудит:** 2026-06-06 — [Component-Gap-Report.md](../../../Docs/Audit/Component-Gap-Report.md), [Code-Inventory.json](../../../Docs/Audit/Code-Inventory.json)  
 **Обновление Track 3:** 2026-07-27
 
+**Сверка 2026-10-08:** локальный checkout содержит 11 регистраций `UploadClass`; этот статус синхронизирован с `Core/UHardwareLibrary.cpp`.
+
 ---
 
 ## Статистика (сверка с кодом)
 
 | Метрика | Значение |
 |---------|----------|
-| Зарегистрированных классов (`UploadClass`) | **5** |
-| Файлов `Docs/Components/*.md` | **9** |
+| Зарегистрированных классов (`UploadClass`) | **11** |
+| Файлов `Docs/Components/*.md` | **15** |
 | Классов без doc-файла | **0** |
 | Orphan docs (legacy/групповые) | **4** |
 | Отсутствуют в Component-Catalog | **0** |
 | Регистрация | `Core/UHardwareLibrary.cpp` |
 
-**Прогресс по классам:** 5/5 (100%) ✅ — все `UploadClass` имеют per-class документацию.  
-**Bilingual parity (Track 3):** ✅ `## EN` добавлен в Architecture, API-Overview, Usage-Examples, Component-Catalog, Transport, Protocol, GUI, firmata_spike и во все 5 per-class компонентов.
+**Прогресс по классам:** все `UploadClass` имеют per-class документацию.\
+**Bilingual parity (Track 3):** ✅ `## EN` добавлен в Architecture, API-Overview, Usage-Examples, Component-Catalog, Transport, Protocol, GUI, firmata_spike и в пять per-class компонентов на дату Track 3; DeviceIO/CustomFirmware/Esp32/Wheeled/WaveRover — отдельные RU/EN.
 
 ---
 
@@ -43,9 +45,14 @@
 ### Компоненты (все зарегистрированные классы, RU/EN)
 - ✅ **ArduinoAdc** — [`Components/ArduinoAdc.md`](Components/ArduinoAdc.md)
 - ✅ **ArduinoBoard** — [`Components/ArduinoBoard.md`](Components/ArduinoBoard.md)
+- ✅ **Esp32Board** — [`Components/Esp32Board.md`](Components/Esp32Board.md)
+- ✅ **ArduinoWheeledRobot** / **Esp32WheeledRobot** / **WaveRover** — Components + [WheeledRobots.md](WheeledRobots.md) + [Protocol-WaveshareUgvJson.md](Protocol-WaveshareUgvJson.md)
 - ✅ **ArduinoDcDemo** — [`Components/ArduinoDcDemo.md`](Components/ArduinoDcDemo.md)
 - ✅ **ArduinoFirmata** — [`Components/ArduinoFirmata.md`](Components/ArduinoFirmata.md)
 - ✅ **ArduinoSensorSketch** — [`Components/ArduinoSensorSketch.md`](Components/ArduinoSensorSketch.md)
+
+- ✅ **ArduinoDeviceIO** — [Components/ArduinoDeviceIO.md](Components/ArduinoDeviceIO.md)
+- ✅ **ArduinoCustomFirmware** — [Components/ArduinoCustomFirmware.md](Components/ArduinoCustomFirmware.md)
 
 ### Orphan docs (ожидаемые legacy)
 - `ADC` → миграция на `ArduinoAdc`
@@ -56,9 +63,11 @@
 См. таблицу миграции в [Component-Catalog.md](Component-Catalog.md) и [Legacy/README.md](Legacy/README.md).
 
 ### Firmware и тесты
-- ✅ Манифест `Firmware/manifest.json` (`sensor_lab_v1`, `standard_firmata`)
+- ✅ Манифест `Firmware/manifest.json`: StandardFirmata и восемь AVR sketches (Uno/Mega)
 - ✅ Тестовые конфиги: `Bin/Configs/SpikeSamples/Hardware/`
 - ✅ Интеграционные тесты: `Test_ArduinoBoardEdges`, `Test_ArduinoFirmataClient`, `Test_ArduinoHardwareIntegration` и др.
+- ✅ Windows MSVC 2019: выбранный набор HardwareLib unit-тестов — 15/15; AVR firmware matrix Uno/Mega — собрана
+- ⚠️ ESP32 firmware не проверена сборкой; физические стендовые проверки не выполнялись
 
 ---
 
@@ -83,11 +92,17 @@
 |-----------|----------|------------|----|--------|
 | `ArduinoAdc` | `Components/ArduinoAdc.md` | ✅ | ✅ | ✅ |
 | `ArduinoBoard` | `Components/ArduinoBoard.md` | ✅ | ✅ | ✅ |
+| `ArduinoCustomFirmware` | `Components/ArduinoCustomFirmware.md` | ✅ | ✅ | ✅ |
+| `ArduinoDeviceIO` | `Components/ArduinoDeviceIO.md` | ✅ | ✅ | ✅ |
 | `ArduinoDcDemo` | `Components/ArduinoDcDemo.md` | ✅ | ✅ | ✅ |
 | `ArduinoFirmata` | `Components/ArduinoFirmata.md` | ✅ | ✅ | ✅ |
 | `ArduinoSensorSketch` | `Components/ArduinoSensorSketch.md` | ✅ | ✅ | ✅ |
+| `ArduinoWheeledRobot` | `Components/ArduinoWheeledRobot.md` | ✅ | ✅ | ✅ |
+| `Esp32Board` | `Components/Esp32Board.md` | ✅ | ✅ | ✅ |
+| `Esp32WheeledRobot` | `Components/Esp32WheeledRobot.md` | ✅ | ✅ | ✅ |
+| `WaveRover` | `Components/WaveRover.md` | ✅ | ✅ | ✅ |
 
-**Прогресс: 5/5 (100%)** ✅
+**Прогресс: 11/11 (100%)** ✅
 
 ---
 
@@ -111,9 +126,11 @@
 
 ### Documentation status summary
 
-Rdk-HardwareLib has **5** registered `UploadClass` entries; **all 5** have per-class component documentation with RU/EN. Infrastructure docs (Architecture, API-Overview, Usage-Examples, Component-Catalog, Transport, Protocol, GUI, firmata_spike) include `## EN`. **4** orphan docs are expected legacy redirects.
+Rdk-HardwareLib has **11** registered `UploadClass` entries; **all 11** have per-class component documentation with RU/EN. Infrastructure docs (Architecture, API-Overview, Usage-Examples, Component-Catalog, Transport, Protocol, GUI, firmata_spike) include `## EN`. **4** orphan docs are expected legacy redirects.
 
-**Progress:** 5/5 classes (100%) ✅ · bilingual Track 3 infra/components: done
+**Progress:** 11/11 classes (100%) ✅ · bilingual Track 3 infra/components: done
+
+Windows verification on 2026-10-08: MSVC 2019 selected HardwareLib tests 15/15 passed; AVR firmware matrix for Uno/Mega compiled. ESP32 firmware and physical hardware remain unverified.
 
 ### Remaining work
 

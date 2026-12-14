@@ -9,9 +9,12 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QEvent>
 #include <QLabel>
 #include <QPlainTextEdit>
 #include <QResizeEvent>
+#include <QShowEvent>
+#include <QSizePolicy>
 #include <QVBoxLayout>
 
 #if HARDWARELIB_HAS_QTSVG
@@ -39,8 +42,12 @@ QString resolveBundledPath(const QString& qrc_path, const QString& resources_rel
 
 QVector<UArduinoPinOverlay::PinRegion> loadPinsFromResource(const QString& resource_path,
                                                             const QString& resources_relative_path,
-                                                            int board_profile)
+                                                            int board_profile,
+                                                            QSizeF* view_box)
 {
+    if (view_box)
+        *view_box = board_profile == 1 ? QSizeF(640.0, 260.0) : QSizeF(400.0, 200.0);
+
     const QString path = resolveBundledPath(resource_path, resources_relative_path);
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly))
@@ -48,6 +55,10 @@ QVector<UArduinoPinOverlay::PinRegion> loadPinsFromResource(const QString& resou
 
     const QJsonDocument doc = QJsonDocument::fromJson(file.readAll());
     const QJsonObject root = doc.object();
+    const QJsonArray vb = root.value(QStringLiteral("viewBox")).toArray();
+    if (view_box && vb.size() >= 4 && vb.at(2).toDouble() > 0.0 && vb.at(3).toDouble() > 0.0)
+        *view_box = QSizeF(vb.at(2).toDouble(), vb.at(3).toDouble());
+
     const QJsonArray pins = root.value(QStringLiteral("pins")).toArray();
 
     QVector<UArduinoPinOverlay::PinRegion> result;
@@ -83,7 +94,9 @@ UArduinoBoardDiagramWidget::UArduinoBoardDiagramWidget(QWidget* parent)
     : QWidget(parent)
 {
     DiagramHost = new QWidget(this);
-    DiagramHost->setMinimumHeight(160);
+    DiagramHost->setMinimumHeight(120);
+    DiagramHost->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+    DiagramHost->installEventFilter(this);
 
 #if HARDWARELIB_HAS_QTSVG
     SvgWidget = new QSvgWidget(DiagramHost);
@@ -93,14 +106,16 @@ UArduinoBoardDiagramWidget::UArduinoBoardDiagramWidget(QWidget* parent)
 #endif
 
     Overlay = new UArduinoPinOverlay(DiagramHost);
+    Overlay->setViewBoxSize(diagramViewBoxSize());
     connect(Overlay, &UArduinoPinOverlay::pinClicked, this, &UArduinoBoardDiagramWidget::pinClicked);
 
-    StatusLog = HardwareGuiHelpers::createStatusLogWidget(this);
+    StatusLog = HardwareGuiHelpers::createStatusLogWidget(this, 40, 64);
 
     auto* layout = new QVBoxLayout(this);
+    HardwareGuiHelpers::applyCompactLayout(layout);
     layout->addWidget(DiagramHost, 1);
     layout->addWidget(StatusLog);
-    setMinimumHeight(220);
+    setMinimumHeight(180);
     reloadPinLayout();
     updateSvg();
     layoutDiagram();
@@ -122,7 +137,9 @@ void UArduinoBoardDiagramWidget::reloadPinLayout()
 {
     const QString pinsRel = BoardProfileValue == 1 ? QStringLiteral("boards/mega2560_pins.json")
                                                 : QStringLiteral("boards/uno_pins.json");
-    Overlay->setPins(loadPinsFromResource(pinsResourceForProfile(), pinsRel, BoardProfileValue));
+    Overlay->setPins(loadPinsFromResource(pinsResourceForProfile(), pinsRel, BoardProfileValue,
+                                          &BoardViewBox));
+    Overlay->setViewBoxSize(BoardViewBox);
     Overlay->setPinRoles(PinRoles);
     Overlay->setHighlightedIds(HighlightedPins);
     Overlay->setSelectedId(SelectedPinId);
@@ -164,7 +181,7 @@ void UArduinoBoardDiagramWidget::updateSvg()
 
 QSizeF UArduinoBoardDiagramWidget::diagramViewBoxSize() const
 {
-    return BoardProfileValue == 1 ? QSizeF(500.0, 200.0) : QSizeF(400.0, 200.0);
+    return BoardViewBox;
 }
 
 void UArduinoBoardDiagramWidget::layoutDiagram()
@@ -173,7 +190,11 @@ void UArduinoBoardDiagramWidget::layoutDiagram()
         return;
 
     const QRect host = DiagramHost->rect();
-    const QSizeF scaled = diagramViewBoxSize().scaled(host.size(), Qt::KeepAspectRatio);
+    if (host.width() <= 0 || host.height() <= 0)
+        return;
+
+    const QSizeF viewBox = diagramViewBoxSize();
+    const QSizeF scaled = viewBox.scaled(host.size(), Qt::KeepAspectRatio);
     QRect geom(QPoint(0, 0), scaled.toSize());
     geom.moveCenter(host.center());
 
@@ -184,14 +205,31 @@ void UArduinoBoardDiagramWidget::layoutDiagram()
     if (SvgPlaceholder)
         SvgPlaceholder->setGeometry(geom);
 #endif
-    if (Overlay)
-        Overlay->setGeometry(geom);
+    if (Overlay) {
+        Overlay->setViewBoxSize(viewBox);
+        Overlay->setGeometry(host);
+        Overlay->raise();
+    }
 }
 
 void UArduinoBoardDiagramWidget::resizeEvent(QResizeEvent* event)
 {
     QWidget::resizeEvent(event);
     layoutDiagram();
+}
+
+void UArduinoBoardDiagramWidget::showEvent(QShowEvent* event)
+{
+    QWidget::showEvent(event);
+    layoutDiagram();
+}
+
+bool UArduinoBoardDiagramWidget::eventFilter(QObject* watched, QEvent* event)
+{
+    if (watched == DiagramHost
+        && (event->type() == QEvent::Resize || event->type() == QEvent::Show))
+        layoutDiagram();
+    return QWidget::eventFilter(watched, event);
 }
 
 int UArduinoBoardDiagramWidget::firmataPinFromLabel(const QString& pinId, int board_profile)

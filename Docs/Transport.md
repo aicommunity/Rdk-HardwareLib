@@ -25,6 +25,16 @@
 
 **Права Linux:** при `Permission denied` в `lastError` — подсказка про группу `dialout`.
 
+### DTR / RTS (AVR vs ESP32)
+
+| Флаг сессии | AVR (`UArduinoBoard`) | ESP32 (`UEsp32Board::ConfigureSerialSession`) |
+|-------------|----------------------|-----------------------------------------------|
+| `ToggleDtrOnOpen` | `true` (reset pulse) | `false` |
+| `DtrOnOpen` | `true` | `false` |
+| `RtsOnOpen` | `false` | `false` |
+
+ESP32 USB-UART и WaveRover: без AVR bootloader reset при open. См. [Components/Esp32Board.md](Components/Esp32Board.md).
+
 ## UArduinoSerialPortUtil
 
 | API | Описание |
@@ -54,7 +64,7 @@
 
 ### Windows setup
 
-Запустите [`Bin/Platform/Win/SetupArduinoTools.bat`](../../../Bin/Platform/Win/SetupArduinoTools.bat) — копирует `avrdude` в `Bin/Platform/Win/ArduinoTools/`. Подробнее: [Arduino-Setup-Windows.md](Arduino-Setup-Windows.md).
+Запустите [`Scripts/setup_arduino_tools.ps1`](../../../Scripts/setup_arduino_tools.ps1) (wrapper [`Bin/Platform/Win/SetupArduinoTools.bat`](../../../Bin/Platform/Win/SetupArduinoTools.bat)) — копирует `avrdude` в `Bin/Platform/Win/ArduinoTools/`. Подробнее: [Arduino-Setup-Windows.md](Arduino-Setup-Windows.md).
 
 ### Linux
 
@@ -144,7 +154,7 @@ Before upload: `CloseConnection`, pause ~400 ms, bootloader reset (1200 baud + D
 
 ### Windows setup
 
-Run [`Bin/Platform/Win/SetupArduinoTools.bat`](../../../Bin/Platform/Win/SetupArduinoTools.bat) — copies `avrdude` to `Bin/Platform/Win/ArduinoTools/`. Details: [Arduino-Setup-Windows.md](Arduino-Setup-Windows.md).
+Run [`Scripts/setup_arduino_tools.ps1`](../../../Scripts/setup_arduino_tools.ps1) (wrapper [`Bin/Platform/Win/SetupArduinoTools.bat`](../../../Bin/Platform/Win/SetupArduinoTools.bat)) — copies `avrdude` to `Bin/Platform/Win/ArduinoTools/`. Details: [Arduino-Setup-Windows.md](Arduino-Setup-Windows.md).
 
 ### Linux
 

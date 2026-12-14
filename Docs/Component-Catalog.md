@@ -9,6 +9,10 @@
 | ClassName | C++ | Документация |
 |-----------|-----|--------------|
 | `ArduinoBoard` | `UArduinoBoard` | [Components/ArduinoBoard.md](Components/ArduinoBoard.md) |
+| `Esp32Board` | `UEsp32Board` | [Components/Esp32Board.md](Components/Esp32Board.md) |
+| `ArduinoWheeledRobot` | `UArduinoWheeledRobot` | [Components/ArduinoWheeledRobot.md](Components/ArduinoWheeledRobot.md) |
+| `Esp32WheeledRobot` | `UEsp32WheeledRobot` | [Components/Esp32WheeledRobot.md](Components/Esp32WheeledRobot.md) |
+| `WaveRover` | `UWaveRover` | [Components/WaveRover.md](Components/WaveRover.md) |
 | `ArduinoSensorSketch` | `UArduinoSensorSketch` | [Components/ArduinoSensorSketch.md](Components/ArduinoSensorSketch.md) |
 | `ArduinoFirmata` | `UArduinoFirmata` | [Components/ArduinoFirmata.md](Components/ArduinoFirmata.md) |
 
@@ -19,7 +23,9 @@
 | ClassName | C++ | Связь | Документация |
 |-----------|-----|-------|--------------|
 | `ArduinoAdc` | `UArduinoAdc` | `LinkedFirmataName` → `ArduinoFirmata` | [Components/ArduinoAdc.md](Components/ArduinoAdc.md) |
-| `ArduinoDcDemo` | `UArduinoDcDemo` : `UArduinoCustomLink` | один узел (serial + sensor_lab); deprecated: `LinkedSketchName` | [Components/ArduinoDcDemo.md](Components/ArduinoDcDemo.md) |
+| `ArduinoDeviceIO` | `UArduinoDeviceIO` | Catalog module + Firmata | [Components/ArduinoDeviceIO.md](Components/ArduinoDeviceIO.md) |
+| `ArduinoCustomFirmware` | `UArduinoCustomFirmware` | protocol plugin host | [ArduinoCustomFirmware](Components/ArduinoCustomFirmware.md), [Protocol-Plugins.md](Protocol-Plugins.md) |
+| `ArduinoDcDemo` | `UArduinoDcDemo` : `UArduinoCustomLink` | один узел (serial + sensor_lab) | [Components/ArduinoDcDemo.md](Components/ArduinoDcDemo.md) |
 
 ## GUI (NeuroModeler)
 
@@ -66,6 +72,10 @@ Components from [`UHardwareLibrary.cpp`](../Core/UHardwareLibrary.cpp).
 | ClassName | C++ | Documentation |
 |-----------|-----|---------------|
 | `ArduinoBoard` | `UArduinoBoard` | [Components/ArduinoBoard.md](Components/ArduinoBoard.md) |
+| `Esp32Board` | `UEsp32Board` | [Components/Esp32Board.md](Components/Esp32Board.md) |
+| `ArduinoWheeledRobot` | `UArduinoWheeledRobot` | [Components/ArduinoWheeledRobot.md](Components/ArduinoWheeledRobot.md) |
+| `Esp32WheeledRobot` | `UEsp32WheeledRobot` | [Components/Esp32WheeledRobot.md](Components/Esp32WheeledRobot.md) |
+| `WaveRover` | `UWaveRover` | [Components/WaveRover.md](Components/WaveRover.md) |
 | `ArduinoSensorSketch` | `UArduinoSensorSketch` | [Components/ArduinoSensorSketch.md](Components/ArduinoSensorSketch.md) |
 | `ArduinoFirmata` | `UArduinoFirmata` | [Components/ArduinoFirmata.md](Components/ArduinoFirmata.md) |
 
@@ -76,7 +86,8 @@ Internal (not in Storage palette): `UArduinoCustomLink`, `UArduinoSerialSession`
 | ClassName | C++ | Link | Documentation |
 |-----------|-----|------|---------------|
 | `ArduinoAdc` | `UArduinoAdc` | `LinkedFirmataName` → `ArduinoFirmata` | [Components/ArduinoAdc.md](Components/ArduinoAdc.md) |
-| `ArduinoDcDemo` | `UArduinoDcDemo` : `UArduinoCustomLink` | single node (serial + sensor_lab); deprecated: `LinkedSketchName` | [Components/ArduinoDcDemo.md](Components/ArduinoDcDemo.md) |
+| `ArduinoDeviceIO` | `UArduinoDeviceIO` | Catalog module + Firmata | [Components/ArduinoDeviceIO.md](Components/ArduinoDeviceIO.md) |
+| `ArduinoDcDemo` | `UArduinoDcDemo` : `UArduinoCustomLink` | single node (serial + sensor_lab) | [Components/ArduinoDcDemo.md](Components/ArduinoDcDemo.md) |
 
 ## GUI (NeuroModeler)
 

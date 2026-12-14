@@ -85,6 +85,18 @@
 | `DoubleMatrixReadings` | MDMatrix | state |
 | `PinStatusJson` | string | state |
 
+## ArduinoCustomFirmware (`UArduinoCustomFirmware`)
+
+| Свойство | Тип | Роль |
+|----------|-----|------|
+| `HostPluginId` | string | param; пусто → plugin по `BundledFirmwareId` |
+| `PluginBound` | bool | state; plugin найден, negotiation отдельно |
+| `FrameLog` / `NamedValuesJson` | string | state |
+| `DoubleMatrixReadings` | MDMatrix | последние строки телеметрии |
+| `MaxReadingsRows` | int | param; default 4096, effective range 1–65536 |
+
+When full, the oldest quarter of matrix rows is discarded in one batch.
+
 ## ArduinoFirmata (`UArduinoFirmata`)
 
 | Свойство | Тип | Роль |
@@ -244,6 +256,18 @@ Plus CustomLink + Board:
 | `DoubleMatrixReadings` | MDMatrix | state |
 | `PinStatusJson` | string | state |
 
+## ArduinoCustomFirmware (`UArduinoCustomFirmware`)
+
+| Property | Type | Role |
+|----------|------|------|
+| `HostPluginId` | string | param; empty → plugin selected by `BundledFirmwareId` |
+| `PluginBound` | bool | state; plugin lookup succeeded, negotiation is separate |
+| `FrameLog` / `NamedValuesJson` | string | state |
+| `DoubleMatrixReadings` | MDMatrix | recent telemetry rows |
+| `MaxReadingsRows` | int | param; default 4096, effective range 1–65536 |
+
+When full, the oldest quarter of matrix rows is discarded in one batch.
+
 ## ArduinoFirmata (`UArduinoFirmata`)
 
 | Property | Type | Role |
@@ -287,6 +311,17 @@ Inherits **ArduinoCustomLink** (single node on canvas):
 
 Default `BundledFirmwareId` = `sensor_lab_v1`.
 
+## Wheeled / ESP32
+
+| ClassName | Key props | Protocol |
+|-----------|-----------|----------|
+| `Esp32Board` | `ChipTarget`, `FlashBaud`; baud 115200; DTR/RTS off | Connect-only P0 |
+| `ArduinoWheeledRobot` | `LeftPwm`…`Stop`, `MotorDriverId`, `ApplyMotorDriver` | motor hub `0x20` |
+| `Esp32WheeledRobot` | same drive props; HostAdapter composition | motor hub ESP32 |
+| `WaveRover` | drive → T:11; `WatchdogMs` → T:136 | Waveshare JSON |
+
+Details: [WheeledRobots.md](WheeledRobots.md), [Protocol-WaveshareUgvJson.md](Protocol-WaveshareUgvJson.md), [Hub-Protocols.md](Hub-Protocols.md).
+
 ## Helper classes
 
 | Class | Purpose |
@@ -297,6 +332,9 @@ Default `BundledFirmwareId` = `sensor_lab_v1`.
 | `UArduinoBinaryStreamParser` | RX framing |
 | `UArduinoFirmataClient` | Firmata MVP |
 | `UFirmwareManifest` | Resolve bundled hex |
+| `UWheeledDriveLogic` | PWM/Dir, Stop, SET PIN, Waveshare T:11 |
+| `UWaveshareUgvJsonProtocol` | encode/decode WaveRover JSON |
+| `UNmsdkMotorHubProtocolPlugin` | framed motor status |
 
 Details: [Transport.md](Transport.md), [Protocol.md](Protocol.md).
 
@@ -309,6 +347,10 @@ Details: [Transport.md](Transport.md), [Protocol.md](Protocol.md).
 | `ArduinoFirmata` | `hw.arduino.firmata` |
 | `ArduinoDcDemo` | `hw.arduino.dc_demo` |
 | `ArduinoAdc` | `hw.arduino.adc` |
+| `Esp32Board` | `hw.esp32.board` |
+| `ArduinoWheeledRobot` | `hw.arduino.wheeled_robot` |
+| `Esp32WheeledRobot` | `hw.esp32.wheeled_robot` |
+| `WaveRover` | `hw.waverover` |
 
 ## See also
 

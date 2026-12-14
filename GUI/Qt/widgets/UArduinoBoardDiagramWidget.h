@@ -2,6 +2,7 @@
 #define UARDUINOBOARDDIAGRAMWIDGET_H
 
 #include <QMap>
+#include <QSizeF>
 #include <QStringList>
 #include <QWidget>
 
@@ -10,6 +11,8 @@
 class QLabel;
 class QPlainTextEdit;
 class QResizeEvent;
+class QShowEvent;
+class QEvent;
 
 #if __has_include(<QSvgWidget>)
 #include <QSvgWidget>
@@ -39,6 +42,8 @@ signals:
 
 protected:
     void resizeEvent(QResizeEvent* event) override;
+    void showEvent(QShowEvent* event) override;
+    bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
     void updateSvg();
@@ -54,6 +59,7 @@ private:
     QMap<QString, QString> PinRoles;
     QString SelectedPinId;
     bool Interactive = false;
+    QSizeF BoardViewBox = QSizeF(400.0, 200.0);
 
     QWidget* DiagramHost = nullptr;
 #if HARDWARELIB_HAS_QTSVG

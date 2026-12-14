@@ -249,11 +249,67 @@ Replacements: `Arduino` → `ArduinoSensorSketch`, `PortToConnect` → `PortName
 
 ```bash
 ./Scripts/build_arduino_firmware.sh
+# or HardwareLib entry (also builds nmsdk_motor_hub):
+./Libraries/Rdk-HardwareLib/Scripts/build_arduino_firmware.sh
 ```
 
 See [firmware_build.md](firmware_build.md), [Firmware/README.md](../Firmware/README.md).
+
+## 9. Wheeled robots
+
+| Sample | ClassName | Notes |
+|--------|-----------|-------|
+| `09-ArduinoWheeledRobot` | `ArduinoWheeledRobot` | `MotorDriverId=motor_shield_r3`, baud 57600 |
+| `10-WaveRover` | `WaveRover` | baud 115200, T:11 JSON |
+| `11-Esp32WheeledRobot` | `Esp32WheeledRobot` | motor hub ESP32 |
+| `12-Esp32Board` | `Esp32Board` | Connect-only |
+
+```xml
+<Board Class="ArduinoWheeledRobot">
+  <Parameters>
+    <PortName Type="std::string">/dev/ttyACM0</PortName>
+    <BaudRate Type="int">57600</BaudRate>
+    <BundledFirmwareId Type="std::string">nmsdk_motor_hub_v1</BundledFirmwareId>
+    <MotorDriverId Type="std::string">motor_shield_r3</MotorDriverId>
+    <LeftPwm Type="int">120</LeftPwm>
+    <RightPwm Type="int">120</RightPwm>
+    <ApplyDrive Type="bool">0</ApplyDrive>
+    <Stop Type="bool">0</Stop>
+  </Parameters>
+</Board>
+```
+
+См. [WheeledRobots.md](WheeledRobots.md).
+
+## 10. DeviceIO / hubs (P1–P2)
+
+| Sample | ClassName | Notes |
+|--------|-----------|-------|
+| `13-DeviceIO-Joystick` | `ArduinoFirmata` + `ArduinoDeviceIO` | `ModuleId=analog_joystick`, Port A0 |
+| `14-SensorHub` | `ArduinoCustomFirmware` | `nmsdk_sensor_hub_v1`; DHT22/DS18B20 build flags |
+| `15-I2cHub` | `ArduinoCustomFirmware` | `nmsdk_i2c_hub_v1` frames `0x01`/`0x30`–`0x3E` |
+| `16-DisplayHub` | `ArduinoCustomFirmware` | `nmsdk_display_hub_v1` OLED/LCD |
+| `17-PixelHub` | `ArduinoCustomFirmware` | `nmsdk_pixel_hub_v1` WS2812/MAX7219/TFT |
+| `18-RadioHub` | `ArduinoCustomFirmware` | `nmsdk_radio_hub_v1` (+ ESP32 Wi‑Fi twin) |
+| `19-UartDeviceHub` | `ArduinoCustomFirmware` | `nmsdk_uart_device_hub_v1` Nextion/BT/GSM |
+
+Модули `runtime=hub` в DeviceIO Apply → LastError; используйте CustomFirmware + Hub Workbench (см. [GUI.md](GUI.md)).
+
+```xml
+<DeviceIO Class="ArduinoDeviceIO">
+  <Parameters>
+    <LinkedFirmataName>Firmata</LinkedFirmataName>
+    <ModuleId>analog_joystick</ModuleId>
+    <Port>A0</Port>
+    <Continuous>1</Continuous>
+  </Parameters>
+</DeviceIO>
+```
+
+Пустой `Port` → `defaultPort` из каталога модуля.
 
 ## See also
 
 - [Component-Catalog.md](Component-Catalog.md)
 - [Components/](Components/)
+- [Hub-Protocols.md](Hub-Protocols.md)
